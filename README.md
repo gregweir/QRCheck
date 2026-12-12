@@ -4,6 +4,8 @@ QRCheck shows you what a QR code does before anything happens. Point the camera 
 
 The Android app is published by Tartanleaf.com Inc. The Google Play listing title is **QRCheck — Safe QR Scanner**. This source tree builds version **1.0.0** (code **1**) as `com.tartanleaf.qrcheck`.
 
+The **Made by Tartanleaf** credit on the scanner uses the publisher’s logo bundled with the app. Tap it to open the homepage in your browser. The link contains no tracking tags or scan data. [Tartanleaf homepage](https://www.tartanleaf.com/)
+
 ## Privacy
 
 All decoding and analysis happen on the device. QRCheck keeps camera frames in memory while scanning. It has no internet permission, accounts, ads, telemetry, tracking SDKs, or reputation lookups. QRCheck never uploads or logs camera images, scanned text, web addresses, or history.

@@ -26,6 +26,7 @@ import android.widget.TextView
 import android.widget.Toast
 import androidx.activity.OnBackPressedCallback
 import androidx.activity.result.contract.ActivityResultContracts
+import androidx.annotation.StringRes
 import androidx.appcompat.app.AppCompatActivity
 import androidx.appcompat.view.ContextThemeWrapper
 import androidx.camera.view.PreviewView
@@ -142,7 +143,7 @@ class MainActivity : AppCompatActivity() {
             content.addView(text(getString(R.string.camera_rationale), 16), space(12))
             val label = if (cameraNeedsSettings()) "Open camera settings" else "Allow camera"
             content.addView(button(label) { allowCamera() })
-            content.addView(privacyButton(), space(8))
+            content.addView(scanFooter(), space(8))
             return
         }
         val cameraBox = FrameLayout(this).apply {
@@ -163,13 +164,37 @@ class MainActivity : AppCompatActivity() {
         content.addView(status, space(12))
         val retry = button("Try camera again", outlined = true) { render() }.apply { visibility = View.GONE }
         content.addView(retry)
-        content.addView(privacyButton(), space(2))
+        content.addView(scanFooter(), space(2))
         val dismissed = state.dismissed
         state.dismissed = null
         camera.start(surface, dismissed, { status.text = "Reading on this device" }, {
             status.text = "The camera couldn’t start. Close other apps using it and try again."
             retry.visibility = View.VISIBLE
         }, ::decoded)
+    }
+
+    private fun scanFooter() = LinearLayout(this).apply {
+        orientation = LinearLayout.HORIZONTAL
+        gravity = Gravity.CENTER_VERTICAL
+
+        val publisher = button(getString(R.string.publisher_credit), textOnly = true) {
+            open(Handoff.Web("https://www.tartanleaf.com/"), R.string.publisher_link_unavailable)
+        }.apply {
+            contentDescription = getString(R.string.publisher_link_description)
+            gravity = Gravity.START or Gravity.CENTER_VERTICAL
+            minimumWidth = 0
+            setPadding(dp(8), paddingTop, dp(4), paddingBottom)
+            setIconResource(R.drawable.tartanleaf_mark)
+            iconTint = null
+            iconSize = dp(20)
+            iconPadding = dp(7)
+            iconGravity = MaterialButton.ICON_GRAVITY_START
+        }
+        addView(publisher, LinearLayout.LayoutParams(0, -2, 3f))
+        addView(privacyButton().apply {
+            minimumWidth = 0
+            setPadding(dp(4), paddingTop, dp(8), paddingBottom)
+        }, LinearLayout.LayoutParams(0, -2, 2f))
     }
 
     private fun privacyButton() = button("Privacy policy", textOnly = true) {
@@ -296,21 +321,20 @@ class MainActivity : AppCompatActivity() {
         return box
     }
 
-    private fun open(action: Handoff) {
+    private fun open(action: Handoff, @StringRes unavailable: Int = R.string.handoff_unavailable) {
         try {
             action.intent()?.let(::startActivity)
         } catch (_: ActivityNotFoundException) {
-            showHandoffError()
+            showHandoffError(unavailable)
         } catch (_: SecurityException) {
-            showHandoffError()
+            showHandoffError(unavailable)
         } catch (_: IllegalArgumentException) {
-            showHandoffError()
+            showHandoffError(unavailable)
         }
     }
 
-    private fun showHandoffError() {
-        Toast.makeText(this, "This device couldn’t open that action. You can still copy the text.",
-            Toast.LENGTH_LONG).show()
+    private fun showHandoffError(@StringRes message: Int) {
+        Toast.makeText(this, message, Toast.LENGTH_LONG).show()
     }
 
     private fun copy(raw: String) {

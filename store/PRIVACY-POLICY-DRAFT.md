@@ -10,4 +10,4 @@ Recent scans are off by default. If you turn them on, QRCheck keeps the last 50 
 
 If you copy scanned text, Android puts it on the clipboard. If you choose to open an address, compose a message, open the dialer or add a Wi-Fi network, Android or the app you choose handles the information for that action. A browser can connect to the website after you choose to open it. Other apps and services handle that activity under their own privacy practices.
 
-Google Play separately handles app downloads and updates. If you contact Tartanleaf, we handle the information you choose to send as described under Contact messages and Retention in this policy. [Contact Tartanleaf](https://www.tartanleaf.com/contact/)
+Tapping the Tartanleaf credit opens our homepage in your browser. The app includes no scan data or tracking tags in that link. Google Play separately handles app downloads and updates. If you contact Tartanleaf, we handle the information you choose to send as described under Contact messages and Retention in this policy. [Contact Tartanleaf](https://www.tartanleaf.com/contact/)
