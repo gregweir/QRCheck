@@ -117,6 +117,10 @@ object Payload {
                     "This ending can be used by genuine sites. It can also make a link look familiar or like a file name. Check who gave you the code.")
             }
         }
+        if (parts != null && !parts.canOpen) {
+            findings += Finding("web-copy-only", Severity.CAUTION, "You can copy this address as text.",
+                "Some browsers may read this address differently. Check the full text and where the code came from.")
+        }
         val tracking = uri?.rawQuery.orEmpty().split('&', ';').mapNotNull { field ->
             percentDecode(field.substringBefore('='))
         }.distinctBy { it.lowercase(Locale.ROOT) }.filter {

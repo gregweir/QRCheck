@@ -7,7 +7,6 @@ import androidx.camera.lifecycle.ProcessCameraProvider
 import androidx.camera.view.PreviewView
 import androidx.core.content.ContextCompat
 import androidx.lifecycle.Lifecycle
-import androidx.lifecycle.LifecycleOwner
 import java.util.concurrent.ExecutionException
 import java.util.concurrent.Executors
 import java.util.concurrent.atomic.AtomicBoolean
@@ -19,7 +18,13 @@ class CameraScan(private val activity: MainActivity) {
     private var analysis: ImageAnalysis? = null
     private var generation = 0
 
-    fun start(surface: PreviewView, onReady: () -> Unit, onError: () -> Unit, onDecoded: (String) -> Unit) {
+    fun start(
+        surface: PreviewView,
+        dismissed: String?,
+        onReady: () -> Unit,
+        onError: () -> Unit,
+        onDecoded: (String) -> Unit
+    ) {
         stop()
         val session = generation
         val main = ContextCompat.getMainExecutor(activity)
@@ -43,13 +48,21 @@ class CameraScan(private val activity: MainActivity) {
                     .build()
                 val decoder = QrDecoder()
                 val delivered = AtomicBoolean(false)
+                var previous = dismissed
+                var lastSeen = android.os.SystemClock.elapsedRealtime()
                 decode.setAnalyzer(worker) { image ->
                     try {
                         if (!delivered.get()) {
                             val plane = image.planes[0]
                             val payload = decoder.decode(plane.buffer, image.width, image.height,
                                 plane.rowStride, plane.pixelStride)
-                            if (payload != null && delivered.compareAndSet(false, true)) {
+                            val now = android.os.SystemClock.elapsedRealtime()
+                            if (payload != null && payload == previous) {
+                                lastSeen = now
+                            } else if (payload == null && now - lastSeen >= 800) {
+                                previous = null
+                            }
+                            if (payload != null && payload != previous && delivered.compareAndSet(false, true)) {
                                 main.execute {
                                     if (session == generation && activity.lifecycle.currentState.isAtLeast(Lifecycle.State.RESUMED)) {
                                         onDecoded(payload)
@@ -66,7 +79,7 @@ class CameraScan(private val activity: MainActivity) {
                 provider = cameraProvider
                 preview = live
                 analysis = decode
-                cameraProvider.bindToLifecycle(activity as LifecycleOwner, selector, live, decode)
+                cameraProvider.bindToLifecycle(activity, selector, live, decode)
                 onReady()
             } catch (_: ExecutionException) {
                 stop()

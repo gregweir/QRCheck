@@ -47,6 +47,7 @@ class ScanState : ViewModel() {
     var screen = Screen.SCAN
     var verdictBack = Screen.SCAN
     var report: Report? = null
+    var dismissed: String? = null
     val expanded = mutableSetOf<String>()
 }
 
@@ -105,6 +106,7 @@ class MainActivity : AppCompatActivity() {
             WindowInsetsCompat.CONSUMED
         }
         setContentView(root)
+        ViewCompat.requestApplyInsets(root)
         when (state.screen) {
             Screen.VERDICT -> verdict(requireNotNull(state.report))
             Screen.SETTINGS -> settings()
@@ -135,7 +137,7 @@ class MainActivity : AppCompatActivity() {
         }
         content.addView(links, space(4))
         content.addView(text("Scan a QR code", 21, bold = true, heading = true), space(5))
-        content.addView(text("Point the camera at the code. You’ll see what it contains before you choose what to do.", 16, R.color.subtle), space(16))
+        content.addView(text("Point the camera at the code. You’ll see what it contains before you choose what to do.", 16, R.color.subtle), space(7))
         if (!hasCameraPermission) {
             content.addView(text(getString(R.string.camera_rationale), 16), space(12))
             val label = if (cameraNeedsSettings()) "Open camera settings" else "Allow camera"
@@ -154,7 +156,7 @@ class MainActivity : AppCompatActivity() {
         }
         cameraBox.addView(surface, FrameLayout.LayoutParams(-1, -1))
         cameraBox.addView(ScanFrame(this), FrameLayout.LayoutParams(-1, -1))
-        content.addView(cameraBox, LinearLayout.LayoutParams(-1, dp(280), 1f))
+        content.addView(cameraBox, LinearLayout.LayoutParams(-1, dp(280), 1f).apply { topMargin = dp(15) })
         val status = text("Starting camera…", 14, R.color.subtle).apply {
             accessibilityLiveRegion = View.ACCESSIBILITY_LIVE_REGION_POLITE
         }
@@ -162,7 +164,9 @@ class MainActivity : AppCompatActivity() {
         val retry = button("Try camera again", outlined = true) { render() }.apply { visibility = View.GONE }
         content.addView(retry)
         content.addView(privacyButton(), space(2))
-        camera.start(surface, { status.text = "Reading on this device" }, {
+        val dismissed = state.dismissed
+        state.dismissed = null
+        camera.start(surface, dismissed, { status.text = "Reading on this device" }, {
             status.text = "The camera couldn’t start. Close other apps using it and try again."
             retry.visibility = View.VISIBLE
         }, ::decoded)
@@ -319,6 +323,7 @@ class MainActivity : AppCompatActivity() {
     }
 
     private fun done() {
+        if (state.verdictBack == Screen.SCAN) state.dismissed = state.report?.raw
         state.report = null
         state.expanded.clear()
         navigate(state.verdictBack)
@@ -343,6 +348,18 @@ class MainActivity : AppCompatActivity() {
             background = panel(dp(14), color(R.color.panel))
             setPadding(dp(14), dp(6), dp(14), dp(14))
         }
+        val clear = button("Clear history", outlined = true) {
+            MaterialAlertDialogBuilder(this)
+                .setTitle("Clear recent scans?")
+                .setMessage("This removes all the scans saved in QRCheck.")
+                .setNegativeButton("Cancel", null)
+                .setPositiveButton("Clear history") { dialog, _ ->
+                    recent.clear()
+                    dialog.dismiss()
+                    render()
+                }
+                .show()
+        }.apply { isEnabled = recent.entries().isNotEmpty() }
         val toggle = MaterialSwitch(this).apply {
             text = "Save recent scans"
             setTextColor(color(R.color.ink))
@@ -350,23 +367,13 @@ class MainActivity : AppCompatActivity() {
             isChecked = recent.enabled
             setOnCheckedChangeListener { _, enabled ->
                 recent.setEnabled(enabled)
-                render()
+                clear.isEnabled = recent.entries().isNotEmpty()
             }
         }
         historyPanel.addView(toggle)
         historyPanel.addView(text("Keeps up to 50 scans on this device. Turning this off clears the list.", 15, R.color.subtle))
         content.addView(historyPanel, space(20))
-        content.addView(button("Clear history", outlined = true) {
-            MaterialAlertDialogBuilder(this)
-                .setTitle("Clear recent scans?")
-                .setMessage("This removes all the scans saved in QRCheck.")
-                .setNegativeButton("Cancel", null)
-                .setPositiveButton("Clear history") { _, _ ->
-                    recent.clear()
-                    render()
-                }
-                .show()
-        }.apply { isEnabled = recent.entries().isNotEmpty() }, space(12))
+        content.addView(clear, space(12))
     }
 
     private fun recentScans() {
