@@ -12,6 +12,8 @@ import android.graphics.drawable.GradientDrawable
 import android.os.Build
 import android.os.Bundle
 import android.os.PersistableBundle
+import android.text.TextUtils
+import android.text.format.DateUtils
 import android.view.Gravity
 import android.view.View
 import android.view.WindowManager
@@ -33,9 +35,14 @@ import androidx.lifecycle.ViewModel
 import androidx.lifecycle.ViewModelProvider
 import com.google.android.material.button.MaterialButton
 import com.google.android.material.dialog.MaterialAlertDialogBuilder
+import com.google.android.material.materialswitch.MaterialSwitch
 import com.google.android.material.textview.MaterialTextView
 
+enum class Screen { SCAN, RECENT, SETTINGS, VERDICT }
+
 class ScanState : ViewModel() {
+    var screen = Screen.SCAN
+    var verdictBack = Screen.SCAN
     var report: Report? = null
     val expanded = mutableSetOf<String>()
 }
@@ -46,6 +53,7 @@ class MainActivity : AppCompatActivity() {
     private lateinit var root: LinearLayout
     private lateinit var camera: CameraScan
     private val preferences by lazy { getSharedPreferences("qrcheck", MODE_PRIVATE) }
+    private val recent by lazy { RecentScans(preferences) }
     private val hasCameraPermission get() =
         ContextCompat.checkSelfPermission(this, Manifest.permission.CAMERA) == PackageManager.PERMISSION_GRANTED
 
@@ -63,7 +71,11 @@ class MainActivity : AppCompatActivity() {
         camera = CameraScan(this)
         onBackPressedDispatcher.addCallback(this, object : OnBackPressedCallback(true) {
             override fun handleOnBackPressed() {
-                if (state.report != null) done() else finish()
+                when (state.screen) {
+                    Screen.VERDICT -> done()
+                    Screen.RECENT, Screen.SETTINGS -> navigate(Screen.SCAN)
+                    Screen.SCAN -> finish()
+                }
             }
         })
         render()
@@ -86,11 +98,11 @@ class MainActivity : AppCompatActivity() {
             WindowInsetsCompat.CONSUMED
         }
         setContentView(root)
-        val report = state.report
-        when {
-            report != null -> verdict(report)
-            !preferences.getBoolean("intro_seen", false) -> welcome()
-            else -> scan()
+        when (state.screen) {
+            Screen.VERDICT -> verdict(requireNotNull(state.report))
+            Screen.SETTINGS -> settings()
+            Screen.RECENT -> recentScans()
+            Screen.SCAN -> if (preferences.getBoolean("intro_seen", false)) scan() else welcome()
         }
     }
 
@@ -109,7 +121,12 @@ class MainActivity : AppCompatActivity() {
 
     private fun scan() {
         val content = page(fillViewport = true)
-        content.addView(text("QRCheck", 34, bold = true, heading = true), space(8))
+        content.addView(text("QRCheck", 34, bold = true, heading = true))
+        val links = LinearLayout(this).apply { orientation = LinearLayout.HORIZONTAL }
+        for ((label, target) in listOf("Recent scans" to Screen.RECENT, "Settings" to Screen.SETTINGS)) {
+            links.addView(button(label, textOnly = true) { navigate(target) }, LinearLayout.LayoutParams(0, -2, 1f))
+        }
+        content.addView(links, space(4))
         content.addView(text("Scan a QR code", 21, bold = true, heading = true), space(5))
         content.addView(text("Point the camera at the code. You’ll see what it contains before you choose what to do.", 16, R.color.subtle), space(16))
         if (!hasCameraPermission) {
@@ -155,10 +172,17 @@ class MainActivity : AppCompatActivity() {
     }
 
     internal fun decoded(raw: String) {
-        if (state.report != null) return
+        if (state.screen != Screen.SCAN) return
+        val report = Payload.inspect(raw)
+        recent.record(report)
+        showVerdict(report, Screen.SCAN)
+    }
+
+    private fun showVerdict(report: Report, back: Screen) {
         state.expanded.clear()
-        state.report = Payload.inspect(raw)
-        render()
+        state.report = report
+        state.verdictBack = back
+        navigate(Screen.VERDICT)
     }
 
     private fun verdict(report: Report) {
@@ -273,7 +297,83 @@ class MainActivity : AppCompatActivity() {
     private fun done() {
         state.report = null
         state.expanded.clear()
+        navigate(state.verdictBack)
+    }
+
+    private fun navigate(screen: Screen) {
+        state.screen = screen
         render()
+    }
+
+    private fun secondaryPage(title: String): LinearLayout = page().apply {
+        addView(button("Back to scan", textOnly = true) { navigate(Screen.SCAN) }.apply {
+            gravity = Gravity.START or Gravity.CENTER_VERTICAL
+            setPadding(0, paddingTop, paddingRight, paddingBottom)
+        })
+        addView(text(title, 30, bold = true, heading = true), space(6))
+    }
+
+    private fun settings() {
+        val content = secondaryPage("Settings")
+        val historyPanel = column().apply {
+            background = panel(dp(14), color(R.color.panel))
+            setPadding(dp(14), dp(6), dp(14), dp(14))
+        }
+        val toggle = MaterialSwitch(this).apply {
+            text = "Save recent scans"
+            setTextColor(color(R.color.ink))
+            minHeight = dp(52)
+            isChecked = recent.enabled
+            setOnCheckedChangeListener { _, enabled ->
+                recent.setEnabled(enabled)
+                render()
+            }
+        }
+        historyPanel.addView(toggle)
+        historyPanel.addView(text("Keeps up to 50 scans on this device. Turning this off clears the list.", 15, R.color.subtle))
+        content.addView(historyPanel, space(20))
+        content.addView(button("Clear history", outlined = true) {
+            MaterialAlertDialogBuilder(this)
+                .setTitle("Clear recent scans?")
+                .setMessage("This removes all the scans saved in QRCheck.")
+                .setNegativeButton("Cancel", null)
+                .setPositiveButton("Clear history") { _, _ ->
+                    recent.clear()
+                    render()
+                }
+                .show()
+        }.apply { isEnabled = recent.entries().isNotEmpty() }, space(12))
+    }
+
+    private fun recentScans() {
+        val content = secondaryPage("Recent scans")
+        val scans = recent.entries()
+        if (scans.isEmpty()) {
+            val message = if (recent.enabled) "No scans saved yet."
+                else "History is off. You can turn it on in Settings."
+            content.addView(text(message, 16, R.color.subtle), space(16))
+        }
+        for (scan in scans) {
+            val card = column().apply {
+                background = android.graphics.drawable.RippleDrawable(
+                    android.content.res.ColorStateList.valueOf(color(R.color.outline)),
+                    panel(dp(12), color(R.color.panel)), null)
+                setPadding(dp(14), dp(12), dp(14), dp(12))
+                isFocusable = true
+                setOnClickListener { showVerdict(Payload.inspect(scan.payload), Screen.RECENT) }
+            }
+            val time = DateUtils.formatDateTime(this, scan.time, DateUtils.FORMAT_SHOW_DATE or
+                DateUtils.FORMAT_SHOW_TIME or DateUtils.FORMAT_SHOW_YEAR)
+            card.addView(text(time, 13, R.color.subtle))
+            card.addView(text(scan.payload, 15).apply {
+                typeface = Typeface.MONOSPACE
+                textDirection = View.TEXT_DIRECTION_LTR
+                maxLines = 2
+                ellipsize = TextUtils.TruncateAt.END
+            }, space(5))
+            card.addView(text("${scan.kind} • ${scan.verdict}", 14, R.color.forest, bold = true), space(7))
+            content.addView(card, space(10))
+        }
     }
 
     private fun page(fillViewport: Boolean = false): LinearLayout {
