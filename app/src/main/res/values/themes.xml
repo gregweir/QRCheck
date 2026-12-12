@@ -16,6 +16,9 @@
         <item name="colorOutline">@color/outline</item>
     </style>
     <style name="Theme.QRCheck" parent="Theme.QRCheck.Base" />
+    <style name="ThemeOverlay.QRCheck.TextButton" parent="">
+        <item name="materialButtonStyle">@style/Widget.Material3.Button.TextButton</item>
+    </style>
     <bool name="light_system_bars">true</bool>
     <color name="page">#F8F8F2</color>
     <color name="panel">#EEF0E7</color>
