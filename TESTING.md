@@ -17,7 +17,8 @@ The first command needs Android Platform 37.0 and Build Tools 36.0.0. The second
 ## Android 14 emulator
 
 - [x] Four instrumentation tests checked the browser chooser intent, exact phone and SMS draft data, Wi-Fi handoff intent, and the private history limit, round trip, and clearing.
-- [x] CameraX displayed a live virtual camera preview. Camera frames supplied a shortened URL, a clean URL, and an SMS fixture. The app opened a verdict for each and displayed the expected type and exact text.
+- [x] CameraX displayed a live virtual camera preview. The offline emulator decoded a shortened URL, a clean URL, a punycode URL, plain text, Wi-Fi, a contact card, a phone number, SMS, and email from camera frames. The input text matched exactly and the punycode domain received a caution.
+- [x] Seven opted-in camera scans survived a force-stop and cold restart. The Recent scans screen showed the saved punycode URL. Clear history and switching history off removed the saved entries.
 - [x] Expanded a finding, rotated to landscape and back, and confirmed the same verdict and explanation stayed open. Checked the verdict and Settings in system dark theme.
 - [x] Tapped **Open in browser** and observed the system chooser activity. Android routed to the only installed web handler on this emulator. Check the visible picker with two browser handlers during device testing.
 
