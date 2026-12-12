@@ -32,4 +32,4 @@ Install a JDK (17 or newer), Android SDK Platform 37.0, and Build Tools 36.0.0. 
 
 `verifyPermissions` checks every merged app manifest for exactly `android.permission.CAMERA`. To check the compiled APK as well, run `aapt dump permissions app/build/outputs/apk/debug/app-debug.apk` with the SDK Build Tools copy of `aapt`. The release bundle is unsigned until configured with an upload key.
 
-See [porting notes](PORTING-NOTES.md), [test checklist](TESTING.md), and [Play listing draft](store/PLAY-LISTING.md). The MIT licence covers the software source code. Tartanleaf names and branding identify the official app.
+See [porting notes](PORTING-NOTES.md), [test checklist](TESTING.md), and [Play listing draft](store/PLAY-LISTING.md). The MIT licence covers QRCheck code. The app packages the Apache 2.0 licence and ZXing notice for its dependencies. Tartanleaf names and branding identify the official app.
