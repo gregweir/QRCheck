@@ -1,0 +1,4 @@
+<resources>
+    <string name="app_name">QRCheck</string>
+    <string name="camera_rationale">QRCheck needs the camera to read QR codes on this device. It does not save camera images.</string>
+</resources>

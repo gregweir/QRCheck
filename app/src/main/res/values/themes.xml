@@ -1,0 +1,30 @@
+<resources>
+    <style name="Theme.QRCheck.Base" parent="Theme.Material3.DayNight.NoActionBar">
+        <item name="android:windowActionModeOverlay">true</item>
+        <item name="android:windowLightStatusBar">@bool/light_system_bars</item>
+        <item name="android:windowLightNavigationBar">@bool/light_system_bars</item>
+        <item name="android:colorBackground">@color/page</item>
+        <item name="android:windowBackground">@color/page</item>
+        <item name="colorSurface">@color/page</item>
+        <item name="colorSurfaceContainer">@color/panel</item>
+        <item name="colorOnSurface">@color/ink</item>
+        <item name="colorOnSurfaceVariant">@color/subtle</item>
+        <item name="colorPrimary">@color/forest</item>
+        <item name="colorOnPrimary">@color/on_forest</item>
+        <item name="colorSecondaryContainer">@color/panel</item>
+        <item name="colorOnSecondaryContainer">@color/ink</item>
+        <item name="colorOutline">@color/outline</item>
+    </style>
+    <style name="Theme.QRCheck" parent="Theme.QRCheck.Base" />
+    <bool name="light_system_bars">true</bool>
+    <color name="page">#F8F8F2</color>
+    <color name="panel">#EEF0E7</color>
+    <color name="ink">#1C2B24</color>
+    <color name="subtle">#4B5D53</color>
+    <color name="forest">#245643</color>
+    <color name="on_forest">#FFFFFF</color>
+    <color name="outline">#78897E</color>
+    <color name="info_accent">#34664E</color>
+    <color name="caution_accent">#835915</color>
+    <color name="warning_accent">#9B3D41</color>
+</resources>
