@@ -1,6 +1,7 @@
 package com.tartanleaf.qrcheck
 
 import android.Manifest
+import android.content.ActivityNotFoundException
 import android.content.ClipData
 import android.content.ClipDescription
 import android.content.ClipboardManager
@@ -176,6 +177,12 @@ class MainActivity : AppCompatActivity() {
         report.findings.forEach { content.addView(finding(it), space(8)) }
 
         content.addView(text("Your options", 19, bold = true, heading = true), space(20))
+        val action = report.action
+        if (action != null && (action !is Handoff.Wifi || Build.VERSION.SDK_INT >= 30)) {
+            content.addView(button(action.label()) { open(action) }, space(8))
+        } else if (action is Handoff.Wifi) {
+            content.addView(text("You can enter these details in your Wi-Fi settings.", 14, R.color.subtle), space(8))
+        }
         content.addView(button("Copy text", outlined = true) { copy(report.raw) }, space(8))
         content.addView(button("Nothing — done", textOnly = true) { done() }, space(4))
     }
@@ -235,6 +242,23 @@ class MainActivity : AppCompatActivity() {
         content.addView(toggle)
         update()
         return box
+    }
+
+    private fun open(action: Handoff) {
+        try {
+            action.intent()?.let(::startActivity)
+        } catch (_: ActivityNotFoundException) {
+            showHandoffError()
+        } catch (_: SecurityException) {
+            showHandoffError()
+        } catch (_: IllegalArgumentException) {
+            showHandoffError()
+        }
+    }
+
+    private fun showHandoffError() {
+        Toast.makeText(this, "This device couldn’t open that action. You can still copy the text.",
+            Toast.LENGTH_LONG).show()
     }
 
     private fun copy(raw: String) {
