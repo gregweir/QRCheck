@@ -1,4 +1,9 @@
 <resources>
     <string name="app_name">QRCheck</string>
     <string name="camera_rationale">QRCheck needs the camera to read QR codes on this device. It does not save camera images.</string>
+    <string name="privacy_policy">QRCheck is published by Tartanleaf.com Inc. It uses the camera to read QR codes on this device. Camera images stay in memory while scanning. QRCheck has no internet access and sends no camera images, QR text, links or history to Tartanleaf or anyone else. There are no accounts, ads or tracking.
+
+Recent scans are off by default. If you turn them on, up to 50 scans stay on this device. You can clear them in Settings. Turning history off clears it. History is excluded from Android backup and device transfer.
+
+If you copy a code or choose to open it with another app, Android or that app handles the information you choose to pass along. Its own privacy practices apply. For privacy questions, contact Tartanleaf.com Inc. through www.tartanleaf.com.</string>
 </resources>

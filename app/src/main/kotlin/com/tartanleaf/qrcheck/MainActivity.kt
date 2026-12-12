@@ -9,6 +9,9 @@ import android.content.pm.ApplicationInfo
 import android.content.pm.PackageManager
 import android.graphics.Typeface
 import android.graphics.drawable.GradientDrawable
+import android.net.Uri
+import android.content.Intent
+import android.provider.Settings
 import android.os.Build
 import android.os.Bundle
 import android.os.PersistableBundle
@@ -58,6 +61,10 @@ class MainActivity : AppCompatActivity() {
         ContextCompat.checkSelfPermission(this, Manifest.permission.CAMERA) == PackageManager.PERMISSION_GRANTED
 
     private val requestCamera = registerForActivityResult(ActivityResultContracts.RequestPermission()) {
+        preferences.edit().putBoolean("camera_requested", true).apply()
+        render()
+    }
+    private val cameraSettings = registerForActivityResult(ActivityResultContracts.StartActivityForResult()) {
         render()
     }
 
@@ -131,7 +138,9 @@ class MainActivity : AppCompatActivity() {
         content.addView(text("Point the camera at the code. You’ll see what it contains before you choose what to do.", 16, R.color.subtle), space(16))
         if (!hasCameraPermission) {
             content.addView(text(getString(R.string.camera_rationale), 16), space(12))
-            content.addView(button("Allow camera") { allowCamera() })
+            val label = if (cameraNeedsSettings()) "Open camera settings" else "Allow camera"
+            content.addView(button(label) { allowCamera() })
+            content.addView(privacyButton(), space(8))
             return
         }
         val cameraBox = FrameLayout(this).apply {
@@ -152,14 +161,29 @@ class MainActivity : AppCompatActivity() {
         content.addView(status, space(12))
         val retry = button("Try camera again", outlined = true) { render() }.apply { visibility = View.GONE }
         content.addView(retry)
+        content.addView(privacyButton(), space(2))
         camera.start(surface, { status.text = "Reading on this device" }, {
             status.text = "The camera couldn’t start. Close other apps using it and try again."
             retry.visibility = View.VISIBLE
         }, ::decoded)
     }
 
+    private fun privacyButton() = button("Privacy policy", textOnly = true) {
+        MaterialAlertDialogBuilder(this)
+            .setTitle("QRCheck privacy policy")
+            .setMessage(R.string.privacy_policy)
+            .setPositiveButton("Done", null)
+            .show()
+    }
+
+    private fun cameraNeedsSettings() = preferences.getBoolean("camera_requested", false) &&
+        !shouldShowRequestPermissionRationale(Manifest.permission.CAMERA)
+
     private fun allowCamera() {
-        if (shouldShowRequestPermissionRationale(Manifest.permission.CAMERA)) {
+        if (cameraNeedsSettings()) {
+            cameraSettings.launch(Intent(Settings.ACTION_APPLICATION_DETAILS_SETTINGS,
+                Uri.fromParts("package", packageName, null)))
+        } else if (shouldShowRequestPermissionRationale(Manifest.permission.CAMERA)) {
             MaterialAlertDialogBuilder(this)
                 .setTitle("Camera access")
                 .setMessage(R.string.camera_rationale)
