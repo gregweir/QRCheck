@@ -37,10 +37,14 @@ final class ScannerUITests: XCTestCase {
     func testHistoryPersistsAndCanBeDisabled() {
         let raw = "Synthetic QRCheck history entry"
         let app = launch(raw)
-        app.buttons["Recent scans"].tap()
-        XCTAssertTrue(app.staticTexts["History is off. You can turn it on in Settings."].exists)
+        app.buttons["open-recent-scans"].tap()
+        let historyOff = app.staticTexts["History is off. You can turn it on in Settings."]
+        guard historyOff.waitForExistence(timeout: 10) else {
+            XCTFail("Recent scans did not show the history-off state. \(app.debugDescription)")
+            return
+        }
         app.buttons["Back to scan"].tap()
-        app.buttons["Settings"].tap()
+        app.buttons["open-settings"].tap()
         let toggle = app.switches["Save recent scans"]
         XCTAssertEqual(toggle.value as? String, "0")
         toggle.tap()
@@ -53,7 +57,7 @@ final class ScannerUITests: XCTestCase {
 
         app.terminate()
         app.launch()
-        app.buttons["Recent scans"].tap()
+        app.buttons["open-recent-scans"].tap()
         let saved = app.buttons["recent-scan"].firstMatch
         XCTAssertTrue(saved.waitForExistence(timeout: 5))
         saved.tap()
@@ -62,11 +66,11 @@ final class ScannerUITests: XCTestCase {
         for _ in 0..<4 where !back.isHittable { app.swipeUp() }
         back.tap()
         app.buttons["Back to scan"].tap()
-        app.buttons["Settings"].tap()
+        app.buttons["open-settings"].tap()
         app.switches["Save recent scans"].tap()
         app.buttons["Back to scan"].tap()
-        app.buttons["Recent scans"].tap()
-        XCTAssertTrue(app.staticTexts["History is off. You can turn it on in Settings."].exists)
+        app.buttons["open-recent-scans"].tap()
+        XCTAssertTrue(historyOff.waitForExistence(timeout: 10))
     }
 
     @MainActor

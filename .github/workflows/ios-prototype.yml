@@ -40,8 +40,10 @@ jobs:
 
       - name: Test the app on iPhone and iPad simulators
         run: |
+          failures=0
           for model in 'iPhone 17' 'iPad (A16)'; do
-            udid="$(xcrun simctl list devices available -j | python3 -c '
+            echo "::group::Test on $model"
+            if ! udid="$(xcrun simctl list devices available -j | python3 -c '
           import json, sys
           runtime = "com.apple.CoreSimulator.SimRuntime.iOS-26-5"
           devices = json.load(sys.stdin)["devices"].get(runtime, [])
@@ -49,8 +51,13 @@ jobs:
           if len(matches) != 1:
               sys.exit(f"Expected one available {sys.argv[1]} on iOS 26.5. Found {len(matches)}.")
           print(matches[0])
-          ' "$model")"
-            xcodebuild -project ios/QRCheck.xcodeproj -scheme QRCheck \
+          ' "$model")"; then
+              failures=1
+            elif ! xcodebuild -project ios/QRCheck.xcodeproj -scheme QRCheck \
               -destination "platform=iOS Simulator,id=$udid" -parallel-testing-enabled NO \
-              CODE_SIGNING_ALLOWED=NO test
+              CODE_SIGNING_ALLOWED=NO test; then
+              failures=1
+            fi
+            echo "::endgroup::"
           done
+          exit "$failures"

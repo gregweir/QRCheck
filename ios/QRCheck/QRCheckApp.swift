@@ -139,8 +139,25 @@ struct ScannerView: View {
 
     @ViewBuilder
     private var scanNavigation: some View {
-        Button("Recent scans") { page = .recent }
-        Button("Settings") { page = .settings }
+        Button {
+            page = .recent
+        } label: {
+            Text("Recent scans")
+                .frame(minHeight: 44)
+                .contentShape(Rectangle())
+        }
+        .buttonStyle(.bordered)
+        .accessibilityIdentifier("open-recent-scans")
+
+        Button {
+            page = .settings
+        } label: {
+            Text("Settings")
+                .frame(minHeight: 44)
+                .contentShape(Rectangle())
+        }
+        .buttonStyle(.bordered)
+        .accessibilityIdentifier("open-settings")
     }
 
     @ViewBuilder
@@ -343,7 +360,14 @@ struct ScannerView: View {
     }
 
     private var backToScan: some View {
-        Button("Back to scan") { page = .scan }.controlSize(.large)
+        Button {
+            page = .scan
+        } label: {
+            Text("Back to scan")
+                .frame(minHeight: 44)
+                .contentShape(Rectangle())
+        }
+        .buttonStyle(.bordered)
     }
 
     private func heading(_ label: String) -> some View {
